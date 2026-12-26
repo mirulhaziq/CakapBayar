@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
-import { verifyApiKey } from '@/lib/utils/api-auth';
+import { verifyAppRequest } from '@/lib/utils/api-auth';
 
 export async function POST(request) {
-  // Verify API key authentication
-  if (!verifyApiKey(request)) {
+  // Only the app itself, or a caller with the internal key
+  if (!verifyAppRequest(request)) {
     console.error('❌ [SERVER] Unauthorized API access attempt to text-to-speech');
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }

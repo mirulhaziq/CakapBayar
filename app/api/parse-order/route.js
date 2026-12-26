@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
 import Groq from 'groq-sdk';
-import { verifyApiKey } from '@/lib/utils/api-auth';
+import { verifyAppRequest } from '@/lib/utils/api-auth';
 
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
@@ -97,8 +97,8 @@ Return ONLY valid JSON (no markdown).`;
 }
 
 export async function POST(request) {
-  // Verify API key authentication
-  if (!verifyApiKey(request)) {
+  // Only the app itself, or a caller with the internal key
+  if (!verifyAppRequest(request)) {
     console.error('❌ [SERVER] Unauthorized API access attempt to parse-order');
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }

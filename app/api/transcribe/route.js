@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
 import Groq from 'groq-sdk';
-import { verifyApiKey } from '@/lib/utils/api-auth';
+import { verifyAppRequest } from '@/lib/utils/api-auth';
 
 export async function POST(request) {
   console.log('🔵 [SERVER] Transcription API called (Groq)');
   
-  // Verify API key authentication
-  if (!verifyApiKey(request)) {
+  // Only the app itself, or a caller with the internal key
+  if (!verifyAppRequest(request)) {
     console.error('❌ [SERVER] Unauthorized API access attempt');
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }

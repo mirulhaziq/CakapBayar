@@ -6,9 +6,9 @@ Set these in **Vercel** → your project → **Settings** → **Environment Vari
 
 | Variable | Where | Purpose |
 |----------|--------|--------|
-| `INTERNAL_API_KEY` | Server | Used by API routes to verify requests (TTS, transcribe, parse-order). The app injects this into the page at **runtime**, so the browser can send it with requests. Set this and redeploy once; no need for `NEXT_PUBLIC_*` for the key. |
+| `INTERNAL_API_KEY` | Server | Lets trusted servers call the API routes, including email and WhatsApp reports. Keep it secret: never send it to the browser and never add a `NEXT_PUBLIC_` copy. |
 
-Optional: `NEXT_PUBLIC_INTERNAL_API_KEY` (same value) — used as fallback if the runtime-injected key is missing (e.g. old build). For new deploys, only `INTERNAL_API_KEY` is required.
+The voice order page needs no key. Its routes accept requests from the app's own pages.
 
 ### Optional (for AI features)
 

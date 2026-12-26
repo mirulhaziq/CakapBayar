@@ -44,8 +44,8 @@ setInterval(() => {
 export function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname
 
-  // Only protect API routes (skip auth for public endpoints)
-  const publicApiPaths = ['/api/check-env', '/api/get-api-key']
+  // Rate limit API routes. Each route checks its own caller (lib/utils/api-auth.ts)
+  const publicApiPaths = ['/api/check-env']
   if (pathname.startsWith('/api/') && !publicApiPaths.includes(pathname)) {
     // Get identifier (IP address or forwarded IP)
     const identifier = 
@@ -70,26 +70,6 @@ export function middleware(request: NextRequest) {
           }
         }
       )
-    }
-
-    // Check for API key authentication
-    const apiKey = request.headers.get('x-api-key')
-    const expectedApiKey = process.env.INTERNAL_API_KEY
-
-    if (expectedApiKey && (!apiKey || apiKey !== expectedApiKey)) {
-      // Allow same-origin requests so in-app TTS/transcribe work even if key isn't sent
-      const referer = request.headers.get('referer') || ''
-      const origin = request.headers.get('origin') || ''
-      const requestOrigin = request.nextUrl.origin
-      const fromOwnApp =
-        (referer && referer.startsWith(requestOrigin)) ||
-        origin === requestOrigin
-      if (!fromOwnApp) {
-        return NextResponse.json(
-          { error: 'Unauthorized', message: 'Invalid or missing API key. Include x-api-key header.' },
-          { status: 401 }
-        )
-      }
     }
 
     // Add security headers

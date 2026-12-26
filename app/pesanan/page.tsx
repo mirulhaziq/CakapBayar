@@ -44,7 +44,6 @@ export default function PesananPage() {
   const [lastTranscript, setLastTranscript] = useState('')
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const audioChunksRef = useRef<Blob[]>([])
-  const apiKeyRef = useRef<string | null>(null)
 
   // Sync AI provider from localStorage (set in Tetapan page)
   useEffect(() => {
@@ -106,46 +105,17 @@ export default function PesananPage() {
   )
   const total = subtotal
 
-  // Fetch key from server at runtime (works on Vercel; layout injection is static at build time)
-  async function getApiKey(): Promise<string> {
-    if (apiKeyRef.current) return apiKeyRef.current
-    try {
-      const res = await fetch('/api/get-api-key')
-      if (res.ok) {
-        const { apiKey } = await res.json()
-        if (apiKey) {
-          apiKeyRef.current = apiKey
-          return apiKey
-        }
-      }
-    } catch (_) { /* ignore */ }
-    const fallback =
-      (typeof window !== 'undefined' && (window as unknown as { __CB_API_KEY__?: string }).__CB_API_KEY__) ||
-      process.env.NEXT_PUBLIC_INTERNAL_API_KEY ||
-      (typeof window !== 'undefined' ? localStorage.getItem('internal_api_key') : null) ||
-      ''
-    if (fallback) apiKeyRef.current = fallback
-    return fallback
-  }
-
   // --- ElevenLabs TTS: speak order summary ---
   async function speakOrderSummary(text: string) {
     try {
-      const apiKey = await getApiKey()
       const res = await fetch('/api/text-to-speech', {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'x-api-key': apiKey
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text }),
       })
 
       if (!res.ok) {
         console.warn('TTS failed:', res.status)
-        if (res.status === 401) {
-          toast.error('TTS: Kunci API tidak sah. Pastikan INTERNAL_API_KEY dan NEXT_PUBLIC_INTERNAL_API_KEY diset di Vercel, kemudian redeploy.')
-        }
         return
       }
 
@@ -195,7 +165,6 @@ export default function PesananPage() {
   async function processVoiceOrder(audioBlob: Blob) {
     setIsProcessingVoice(true)
     try {
-      const apiKey = await getApiKey()
       
       // Step 1: Transcribe audio using Groq Whisper
       const formData = new FormData()
@@ -204,18 +173,12 @@ export default function PesananPage() {
 
       const transcribeRes = await fetch('/api/transcribe', {
         method: 'POST',
-        headers: {
-          'x-api-key': apiKey
-        },
         body: formData,
       })
 
       if (!transcribeRes.ok) {
         const errData = await transcribeRes.json().catch(() => ({}))
-        const msg = transcribeRes.status === 401
-          ? 'Transkripsi: Kunci API tidak sah. Pastikan INTERNAL_API_KEY dan NEXT_PUBLIC_INTERNAL_API_KEY diset di Vercel, kemudian redeploy.'
-          : (errData.error || 'Gagal mentranskripsikan audio')
-        toast.error(msg)
+        toast.error(errData.error || 'Gagal mentranskripsikan audio')
         setIsProcessingVoice(false)
         return
       }
@@ -243,10 +206,7 @@ export default function PesananPage() {
 
       const parseRes = await fetch('/api/parse-order', {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'x-api-key': apiKey
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           transcript: text,
           menuItems,
